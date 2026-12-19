@@ -1,0 +1,100 @@
+name: repro
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: Runs per job
+        default: '1500'
+      concurrency:
+        description: Parallel children per job
+        default: '12'
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: dump pipeline self-test
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.22.1
+      - name: Enable WER local dumps
+        shell: pwsh
+        run: ./scripts/enable-dumps.ps1
+      - name: Abort on purpose
+        shell: pwsh
+        run: |
+          node -e "process.abort()"
+          Write-Output "exit code: $LASTEXITCODE"
+          exit 0
+      - name: Analyze dumps
+        shell: pwsh
+        run: ./scripts/analyze-dumps.ps1 -NodeVersion 24.22.1
+
+  stress:
+    name: node ${{ matrix.node }} / ${{ matrix.variant }}
+    runs-on: windows-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['22.23.4', '24.22.1', '24.24.0', '26.12.1', '26.15.1']
+        variant: [vite-plus-env, vite-plus, js-hooks, binding, binding-js-hooks, node-only]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm ci --ignore-scripts
+      - name: Enable WER local dumps
+        shell: pwsh
+        run: ./scripts/enable-dumps.ps1
+      - name: Stress
+        run: node scripts/stress.mjs ${{ matrix.variant }} --runs ${{ inputs.runs || '1500' }} --concurrency ${{ inputs.concurrency || '12' }}
+      - name: Analyze dumps
+        if: always()
+        shell: pwsh
+        run: ./scripts/analyze-dumps.ps1 -NodeVersion ${{ matrix.node }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: results-${{ matrix.node }}-${{ matrix.variant }}
+          path: results/
+          if-no-files-found: ignore
+      - name: Compress dumps
+        if: always()
+        shell: pwsh
+        run: |
+          $dumps = @(Get-ChildItem -Path $env:DUMP_DIR -Filter *.dmp -ErrorAction SilentlyContinue)
+          if ($dumps.Count -gt 0) {
+            Compress-Archive -Path "$env:DUMP_DIR\*" -DestinationPath "$env:RUNNER_TEMP\dumps.zip"
+          }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: dumps-${{ matrix.node }}-${{ matrix.variant }}
+          path: ${{ runner.temp }}/dumps.zip
+          if-no-files-found: ignore
+          retention-days: 30
+
+  summary:
+    needs: stress
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: results-*
+          path: all-results
+      - run: node scripts/summarize.mjs all-results >> "$GITHUB_STEP_SUMMARY"

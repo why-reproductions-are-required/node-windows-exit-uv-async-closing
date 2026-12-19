@@ -1,0 +1,9 @@
+{
+  "name": "node-windows-exit-uv-async-closing",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "vite-plus": "1.11.1"
+  }
+}
