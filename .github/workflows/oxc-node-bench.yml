@@ -1,0 +1,85 @@
+name: oxc-node-bench
+
+# Load time of oxc-node's loader with the two builds of oxc-node.yml, both timed on one
+# runner, one process at a time.
+
+on:
+  push:
+    branches: [oxc-node-string-source]
+    paths: [.github/workflows/oxc-node-bench.yml, scripts/bench.mjs]
+  workflow_dispatch:
+    inputs:
+      repository:
+        description: oxc-node repository
+        default: fengmk2/oxc-node
+      before:
+        description: oxc-node commit without the change
+        default: 91bcaae3c5a7a89c634030db3ebe7ed3e7cddbca
+      after:
+        description: oxc-node commit with the change
+        default: bee056fd0d2960e4fc885afe2a338546371b3736
+      rounds:
+        description: Rounds per entry
+        default: '200'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: build ${{ matrix.build }}
+    runs-on: windows-latest
+    timeout-minutes: 40
+    strategy:
+      matrix:
+        build: [before, after]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ inputs.repository || 'fengmk2/oxc-node' }}
+          ref: ${{ matrix.build == 'before' && (inputs.before || '91bcaae3c5a7a89c634030db3ebe7ed3e7cddbca') || (inputs.after || 'bee056fd0d2960e4fc885afe2a338546371b3736') }}
+          path: oxc-node
+      - name: Build the binding
+        working-directory: oxc-node
+        shell: bash
+        run: |
+          channel=$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal
+          cargo build --release
+          mkdir -p ../oxc-node-core
+          cp packages/core/package.json packages/core/*.js packages/core/*.mjs ../oxc-node-core/
+          cp target/release/oxc_node.dll ../oxc-node-core/oxc-node.win32-x64-msvc.node
+          git rev-parse HEAD > ../oxc-node-core/COMMIT
+      - uses: actions/upload-artifact@v7
+        with:
+          name: oxc-node-core-${{ matrix.build }}
+          path: oxc-node-core/
+
+  bench:
+    needs: build
+    name: bench / node ${{ matrix.node }}
+    runs-on: windows-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['24.24.0', '26.12.1', '26.15.1']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@v8
+        with:
+          name: oxc-node-core-before
+          path: oxc-node-core-before
+      - uses: actions/download-artifact@v8
+        with:
+          name: oxc-node-core-after
+          path: oxc-node-core-after
+      - run: node scripts/gen-modules.mjs 300
+      - name: Time 300 modules
+        run: node scripts/bench.mjs ./src/many.ts oxc-node-core-before oxc-node-core-after --rounds ${{ inputs.rounds || '200' }}
+      - name: Time 2 modules
+        run: node scripts/bench.mjs ./src/config.ts oxc-node-core-before oxc-node-core-after --rounds ${{ inputs.rounds || '200' }}
