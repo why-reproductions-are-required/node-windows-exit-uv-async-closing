@@ -11,6 +11,18 @@ on:
       runs:
         description: Runs per job (empty for the per-variant default)
         default: ''
+      concurrency:
+        description: Parallel children per job
+        default: '12'
+      nodes:
+        description: Node.js versions (JSON list)
+        default: '["22.23.4", "24.22.1", "24.24.0", "26.12.1", "26.15.1"]'
+      variants:
+        description: Variants (JSON list)
+        default: '["addon", "addon-100k"]'
+      dumpers:
+        description: wer and/or procdump (JSON list)
+        default: '["wer"]'
 
 permissions:
   contents: read
@@ -23,16 +35,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node: ['22.23.4', '24.22.1', '24.24.0', '26.12.1', '26.15.1']
-        variant: [addon, addon-100k]
-        dumper: [wer]
-        include:
-          - node: '26.15.1'
-            variant: addon
-            dumper: procdump
-          - node: '24.24.0'
-            variant: addon-100k
-            dumper: procdump
+        node: ${{ fromJSON(inputs.nodes || '["22.23.4", "24.22.1", "24.24.0", "26.12.1", "26.15.1"]') }}
+        variant: ${{ fromJSON(inputs.variants || '["addon", "addon-100k"]') }}
+        dumper: ${{ fromJSON(inputs.dumpers || '["wer"]') }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -52,7 +57,7 @@ jobs:
         run: |
           node scripts/stress.mjs ${{ matrix.variant }} \
             --runs '${{ inputs.runs }}' \
-            --concurrency 12 \
+            --concurrency '${{ inputs.concurrency || '12' }}' \
             ${{ matrix.dumper == 'procdump' && '--procdump "$PROCDUMP"' || '' }}
       - name: Analyze dumps
         if: always()
