@@ -154,6 +154,30 @@ Runs:
   [24.24.0](https://github.com/why-reproductions-are-required/node-windows-exit-uv-async-closing/actions/runs/50475839087/job/155746920630) and
   [26.15.1](https://github.com/why-reproductions-are-required/node-windows-exit-uv-async-closing/actions/runs/50475839087/job/155746920235). These jobs captured the addon dumps.
 
+### oxc-node: `Uint8Array` against string
+
+[`oxc-node.yml`](.github/workflows/oxc-node.yml) builds oxc-node from
+[91bcaae](https://github.com/fengmk2/oxc-node/commit/91bcaae3c5a7a89c634030db3ebe7ed3e7cddbca)
+(before: the load hook returns a `Uint8Array`) and from
+[bee056f](https://github.com/fengmk2/oxc-node/commit/bee056fd0d2960e4fc885afe2a338546371b3736)
+(after: it returns a string, [fengmk2/oxc-node#3](https://github.com/fengmk2/oxc-node/pull/3)).
+Aborts / runs, [run 6](https://github.com/why-reproductions-are-required/node-windows-exit-uv-async-closing/actions/runs/50480448124):
+
+| Variant | Build | 24.24.0 | 26.12.1 | 26.15.1 |
+| --- | --- | ---: | ---: | ---: |
+| `oxc-node` | before | 0 / 4500 | 0 / 4500 | 0 / 4500 |
+| `oxc-node` | after | 0 / 4500 | 0 / 4500 | 0 / 4500 |
+| `oxc-node-many` | before | 0 / 4500 | **167** / 4500 | **154** / 4500 |
+| `oxc-node-many` | after | 0 / 4500 | 0 / 4500 | 0 / 4500 |
+
+On Node.js 24, oxc-node's `register.mjs` uses `module.register()` and runs the hook on a
+separate thread; on 26.2 and later it uses `module.registerHooks()`, as the vite-plus loader
+does. [`oxc-node-bench.yml`](.github/workflows/oxc-node-bench.yml) times both builds on one
+runner, one process at a time ([run 7](https://github.com/why-reproductions-are-required/node-windows-exit-uv-async-closing/actions/runs/50482523065)):
+the string build is 2.4 to 2.5 ms faster for `src/many.ts` (about 180 to 260 ms) and within
+0.3 ms for `src/config.ts`. The before build also aborted in 6 (26.12.1) and 2 (26.15.1) of
+those 200 sequential `src/many.ts` runs.
+
 ## Crash dumps
 
 Windows Error Reporting LocalDumps (`HKLM\SOFTWARE\Microsoft\Windows\Windows Error
