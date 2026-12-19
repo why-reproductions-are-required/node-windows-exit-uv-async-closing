@@ -1,0 +1,425 @@
+
+************* Preparing the environment for Debugger Extensions Gallery repositories **************
+   ExtensionRepository : Implicit
+   UseExperimentalFeatureForNugetShare : true
+   AllowNugetExeUpdate : true
+   NonInteractiveNuget : true
+   AllowNugetMSCredentialProviderInstall : true
+   AllowParallelInitializationOfLocalRepositories : true
+
+   EnableRedirectToV8JsProvider : false
+
+   -- Configuring repositories
+      ----> Repository : LocalInstalled, Enabled: true
+      ----> Repository : UserExtensions, Enabled: true
+
+>>>>>>>>>>>>> Preparing the environment for Debugger Extensions Gallery repositories completed, duration 0.015 seconds
+
+************* Waiting for Debugger Extensions Gallery to Initialize **************
+
+>>>>>>>>>>>>> Waiting for Debugger Extensions Gallery to Initialize completed, duration 0.391 seconds
+   ----> Repository : UserExtensions, Enabled: true, Packages count: 0
+   ----> Repository : LocalInstalled, Enabled: true, Packages count: 30
+
+Microsoft (R) Windows Debugger Version 10.0.26100.9457 AMD64
+Copyright (c) Microsoft Corporation. All rights reserved.
+
+
+Loading Dump File [D:\a\_temp\dumps\node.exe_261219_103354.dmp]
+User Mini Dump File with Full Memory: Only application data is available
+
+Comment: '
+*** D:\a\_temp\procdump\procdump64.exe -accepteula -ma -e -x D:\a\_temp\dumps C:\hostedtoolcache\windows\node\26.15.1\x64\node.exe ./src/addon-exit.cjs
+*** Unhandled exception: C0000409'
+
+************* Path validation summary **************
+Response                         Time (ms)     Location
+OK                                             D:\a\_temp\node-pdb
+Deferred                                       srv*D:\a\_temp\symcache*https://msdl.microsoft.com/download/symbols
+Symbol search path is: D:\a\_temp\node-pdb;srv*D:\a\_temp\symcache*https://msdl.microsoft.com/download/symbols
+Executable search path is: 
+Windows 10 Version 26100 MP (4 procs) Free x64
+Product: Server, suite: TerminalServer DataCenter SingleUserTS
+Edition build lab: 26100.1.amd64fre.ge_release.240331-1435
+Debug session time: Sat Dec 19 10:33:57.000 2026 (UTC + 0:00)
+System Uptime: 0 days 0:13:29.940
+Process Uptime: 0 days 0:00:08.000
+......................................
+This dump file has an exception of interest stored in it.
+The stored exception information can be accessed via .ecxr.
+(211c.1aac): Security check failure or stack buffer overrun - code c0000409 (first/second chance not available)
+Subcode: 0x7 FAST_FAIL_FATAL_APP_EXIT 
+For analysis of this file, run !analyze -v
+node!abort+0x35:
+00007ff7`176da1a9 cd29            int     29h
+0:007> cdb: Reading initial command '.lines -e; .echo ===== exception =====; .exr -1; .ecxr; .echo ===== faulting thread =====; kn 60; .echo ===== frame args (uv_async_send) =====; .frame /r 0; .echo ===== all threads =====; ~*kn 60; .echo ===== analyze =====; !analyze -v; q'
+Line number information will be loaded
+===== exception =====
+ExceptionAddress: 00007ff7176da1a9 (node!abort+0x0000000000000035)
+   ExceptionCode: c0000409 (Security check failure or stack buffer overrun)
+  ExceptionFlags: 00000001
+NumberParameters: 1
+   Parameter[0]: 0000000000000007
+Subcode: 0x7 FAST_FAIL_FATAL_APP_EXIT 
+rax=0000000000000001 rbx=000000000000005e rcx=0000000000000007
+rdx=000002ca31f601c0 rsi=00007ff71c3c42ea rdi=00007ff71c3c0738
+rip=00007ff7176da1a9 rsp=000000d3ba5ff5c0 rbp=00007ff7174919df
+ r8=7ffffffffffffffc  r9=000000d3b6581000 r10=0000000000000000
+r11=000000d3ba5ff5b8 r12=000002ca6cae5c90 r13=0000000000000080
+r14=000002ca6ce65a10 r15=000002ca6cae4b10
+iopl=0         nv up ei pl nz na pe nc
+cs=0033  ss=002b  ds=002b  es=002b  fs=0053  gs=002b             efl=00000202
+node!abort+0x35:
+00007ff7`176da1a9 cd29            int     29h
+===== faulting thread =====
+ # Child-SP          RetAddr               Call Site
+00 000000d3`ba5ff5c0 00007ff7`176d8a63     node!abort+0x35 [c:\ws\minkernel\crts\ucrt\src\appcrt\startup\abort.cpp @ 77]
+01 000000d3`ba5ff5f0 00007ff7`176d88da     node!common_assert_to_stderr<wchar_t>+0xab [c:\ws\minkernel\crts\ucrt\src\appcrt\startup\assert.cpp @ 186]
+02 (Inline Function) --------`--------     node!common_assert+0x56 [c:\ws\minkernel\crts\ucrt\src\appcrt\startup\assert.cpp @ 420]
+03 000000d3`ba5ff640 00007ff7`174919df     node!_wassert+0x72 [c:\ws\minkernel\crts\ucrt\src\appcrt\startup\assert.cpp @ 443]
+04 000000d3`ba5ff670 00007ff7`179f795a     node!uv_async_send+0x7f [c:\ws\deps\uv\src\win\async.c @ 94]
+05 (Inline Function) --------`--------     node!node::Environment::SetImmediateThreadsafe+0x83 [c:\ws\src\env-inl.h @ 609]
+06 000000d3`ba5ff6b0 00007ff7`17406147     node!node::Buffer::`anonymous namespace'::CallbackInfo::OnBackingStoreFree+0xaa [c:\ws\src\node_buffer.cc @ 208]
+07 (Inline Function) --------`--------     node!v8::internal::BackingStore::~BackingStore+0x1de [c:\ws\deps\v8\src\objects\backing-store.cc @ 198]
+08 (Inline Function) --------`--------     node!v8::BackingStore::~BackingStore+0x1de [c:\ws\deps\v8\src\api\api.cc @ 4152]
+09 (Inline Function) --------`--------     node!std::default_delete<v8::BackingStore>::operator()+0x1e3 [C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC\14.44.35207\include\memory @ 3309]
+0a (Inline Function) --------`--------     node!std::_Ref_count_resource<v8::BackingStore *,std::default_delete<v8::BackingStore> >::_Destroy+0x1e7 [C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC\14.44.35207\include\memory @ 1219]
+0b (Inline Function) --------`--------     node!std::_Ref_count_base::_Decref+0x35c [C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC\14.44.35207\include\memory @ 1160]
+0c (Inline Function) --------`--------     node!std::_Ptr_base<v8::internal::BackingStore>::_Decref+0x36d [C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC\14.44.35207\include\memory @ 1385]
+0d (Inline Function) --------`--------     node!std::shared_ptr<v8::internal::BackingStore>::~shared_ptr+0x36d [C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC\14.44.35207\include\memory @ 1690]
+0e (Inline Function) --------`--------     node!v8::internal::ArrayBufferExtension::~ArrayBufferExtension+0x36d [c:\ws\deps\v8\src\objects\js-array-buffer.h @ 222]
+0f (Inline Function) --------`--------     node!v8::internal::ArrayBufferSweeper::FinalizeAndDelete+0x36d [c:\ws\deps\v8\src\heap\array-buffer-sweeper.cc @ 442]
+10 (Inline Function) --------`--------     node!v8::internal::ArrayBufferSweeper::SweepingState::SweepingJob::SweepYoung+0x97a [c:\ws\deps\v8\src\heap\array-buffer-sweeper.cc @ 542]
+11 (Inline Function) --------`--------     node!v8::internal::ArrayBufferSweeper::SweepingState::SweepingJob::Sweep+0x990 [c:\ws\deps\v8\src\heap\array-buffer-sweeper.cc @ 451]
+12 000000d3`ba5ff700 00007ff7`166f00ca     node!v8::internal::ArrayBufferSweeper::SweepingState::SweepingJob::Run+0xca7 [c:\ws\deps\v8\src\heap\array-buffer-sweeper.cc @ 237]
+13 000000d3`ba5ff8b0 00007ff7`16bd2219     node!v8::platform::DefaultJobWorker::Run+0xca [c:\ws\deps\v8\src\libplatform\default-job.h @ 148]
+14 000000d3`ba5ff920 00007ff7`16bf4fbd     node!node::`anonymous namespace'::PlatformWorkerThread+0x149 [c:\ws\src\node_platform.cc @ 85]
+15 000000d3`ba5ffa10 00007ff7`176d02a3     node!uv__thread_start+0x7d [c:\ws\deps\uv\src\win\thread.c @ 89]
+16 000000d3`ba5ffa70 00007ff9`3e30dd37     node!thread_start<unsigned int (__cdecl*)(void *),1>+0x4f [c:\ws\minkernel\crts\ucrt\src\appcrt\startup\thread.cpp @ 97]
+17 000000d3`ba5ffaa0 00007ff9`3ff9f2dc     kernel32!BaseThreadInitThunk+0x17
+18 000000d3`ba5ffad0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+===== frame args (uv_async_send) =====
+00 000000d3`ba5ff5c0 00007ff7`176d8a63     node!abort+0x35 [c:\ws\minkernel\crts\ucrt\src\appcrt\startup\abort.cpp @ 77]
+rax=0000000000000001 rbx=000000000000005e rcx=0000000000000007
+rdx=000002ca31f601c0 rsi=00007ff71c3c42ea rdi=00007ff71c3c0738
+rip=00007ff7176da1a9 rsp=000000d3ba5ff5c0 rbp=00007ff7174919df
+ r8=7ffffffffffffffc  r9=000000d3b6581000 r10=0000000000000000
+r11=000000d3ba5ff5b8 r12=000002ca6cae5c90 r13=0000000000000080
+r14=000002ca6ce65a10 r15=000002ca6cae4b10
+iopl=0         nv up ei pl nz na pe nc
+cs=0033  ss=002b  ds=002b  es=002b  fs=0053  gs=002b             efl=00000202
+node!abort+0x35:
+00007ff7`176da1a9 cd29            int     29h
+===== all threads =====
+
+   0  Id: 211c.23c8 Suspend: 0 Teb: 000000d3`b6573000 Unfrozen "node-MainThread"
+ # Child-SP          RetAddr               Call Site
+00 000000d3`b6dfee68 00007ff9`3ff6b66f     ntdll!NtWaitForAlertByThreadId+0x14
+01 000000d3`b6dfee70 00007ff9`3ff6cd0f     ntdll!RtlpWaitOnCriticalSection+0x58f
+02 000000d3`b6dfef70 00007ff9`3ff6df82     ntdll!RtlpEnterCriticalSectionContended+0x1ef
+03 000000d3`b6dfeff0 00007ff7`167d0e3f     ntdll!RtlEnterCriticalSection+0xf2
+04 (Inline Function) --------`--------     node!uv_mutex_lock+0x9 [c:\ws\deps\uv\src\win\thread.c @ 387]
+05 (Inline Function) --------`--------     node!node::LibuvMutexTraits::mutex_lock+0x9 [c:\ws\src\node_mutex.h @ 191]
+06 (Inline Function) --------`--------     node!node::MutexBase<node::LibuvMutexTraits>::ScopedLock::ScopedLock+0x9 [c:\ws\src\node_mutex.h @ 299]
+07 000000d3`b6dff030 00007ff7`167d0bd0     node!node::Environment::CleanupHandles+0x1f [c:\ws\src\env.cc @ 1497]
+08 000000d3`b6dff090 00007ff7`167cfa05     node!node::Environment::RunCleanup+0x1b0 [c:\ws\src\env.cc @ 1573]
+09 000000d3`b6dff320 00007ff7`16ad1546     node!node::FreeEnvironment+0xc5 [c:\ws\src\api\environment.cc @ 575]
+0a (Inline Function) --------`--------     node!node::FunctionDeleter<node::Environment,&node::FreeEnvironment>::operator()+0x8 [c:\ws\src\util.h @ 773]
+0b (Inline Function) --------`--------     node!std::unique_ptr<node::Environment,node::FunctionDeleter<node::Environment,&node::FreeEnvironment> >::~unique_ptr+0x8 [C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC\14.44.35207\include\memory @ 3427]
+0c 000000d3`b6dff3b0 00007ff7`16ace442     node!node::NodeMainInstance::Run+0x276 [c:\ws\src\node_main_instance.cc @ 107]
+0d (Inline Function) --------`--------     node!node::StartInternal+0x2ea [c:\ws\src\node.cc @ 1707]
+0e 000000d3`b6dff4f0 00007ff7`16ace02b     node!node::Start+0x352 [c:\ws\src\node.cc @ 1721]
+0f 000000d3`b6dff650 00007ff7`176bee34     node!wmain+0x15b [c:\ws\src\node_main.cc @ 91]
+10 (Inline Function) --------`--------     node!invoke_main+0x22 [D:\a\_work\1\s\src\vctools\crt\vcstartup\src\startup\exe_common.inl @ 90]
+11 000000d3`b6dff810 00007ff9`3e30dd37     node!__scrt_common_main_seh+0x10c [D:\a\_work\1\s\src\vctools\crt\vcstartup\src\startup\exe_common.inl @ 288]
+12 000000d3`b6dff850 00007ff9`3ff9f2dc     kernel32!BaseThreadInitThunk+0x17
+13 000000d3`b6dff880 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+   1  Id: 211c.1df4 Suspend: 0 Teb: 000000d3`b6575000 Unfrozen
+ # Child-SP          RetAddr               Call Site
+00 000000d3`b75ff5c8 00007ff9`3ffe4965     ntdll!NtWaitForWorkViaWorkerFactory+0x14
+01 000000d3`b75ff5d0 00007ff9`3e30dd37     ntdll!TppWorkerThread+0x375
+02 000000d3`b75ff8d0 00007ff9`3ff9f2dc     kernel32!BaseThreadInitThunk+0x17
+03 000000d3`b75ff900 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+   2  Id: 211c.1a00 Suspend: 0 Teb: 000000d3`b6577000 Unfrozen
+ # Child-SP          RetAddr               Call Site
+00 000000d3`b7dff768 00007ff9`3ffe4965     ntdll!NtWaitForWorkViaWorkerFactory+0x14
+01 000000d3`b7dff770 00007ff9`3e30dd37     ntdll!TppWorkerThread+0x375
+02 000000d3`b7dffa70 00007ff9`3ff9f2dc     kernel32!BaseThreadInitThunk+0x17
+03 000000d3`b7dffaa0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+   3  Id: 211c.b60 Suspend: 0 Teb: 000000d3`b6579000 Unfrozen
+ # Child-SP          RetAddr               Call Site
+00 000000d3`b85ff358 00007ff9`3f2aea98     win32u!NtUserGetMessage+0x14
+01 000000d3`b85ff360 00007ff7`16dbc633     user32!GetMessageA+0x48
+02 000000d3`b85ff3c0 00007ff9`3ffdceb2     node!uv__tty_console_resize_message_loop_thread+0xe3 [c:\ws\deps\uv\src\win\tty.c @ 2399]
+03 000000d3`b85ff460 00007ff9`3ffe4df9     ntdll!RtlpTpWorkCallback+0x232
+04 000000d3`b85ff540 00007ff9`3e30dd37     ntdll!TppWorkerThread+0x809
+05 000000d3`b85ff840 00007ff9`3ff9f2dc     kernel32!BaseThreadInitThunk+0x17
+06 000000d3`b85ff870 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+   4  Id: 211c.10c8 Suspend: 0 Teb: 000000d3`b657b000 Unfrozen "DelayedTaskSchedulerWorker"
+ # Child-SP          RetAddr               Call Site
+00 000000d3`b8dfe7e8 00007ff9`3d8c549f     ntdll!NtRemoveIoCompletionEx+0x14
+01 000000d3`b8dfe7f0 00007ff7`1703a9c5     KERNELBASE!GetQueuedCompletionStatusEx+0xcf
+02 (Inline Function) --------`--------     node!uv__poll+0x5c [c:\ws\deps\uv\src\win\core.c @ 466]
+03 000000d3`b8dfe8a0 00007ff7`16bd2a99     node!uv_run+0x315 [c:\ws\deps\uv\src\win\core.c @ 732]
+04 (Inline Function) --------`--------     node!node::WorkerThreadsTaskRunner::DelayedTaskScheduler::Run+0x131 [c:\ws\src\node_platform.cc @ 160]
+05 (Inline Function) --------`--------     node!node::WorkerThreadsTaskRunner::DelayedTaskScheduler::Start::<lambda_1>::operator()+0x13d [c:\ws\src\node_platform.cc @ 113]
+06 000000d3`b8dffa70 00007ff7`16bf4fbd     node!node::WorkerThreadsTaskRunner::DelayedTaskScheduler::Start::<lambda_1>::__invoke+0x159 [c:\ws\src\node_platform.cc @ 111]
+07 000000d3`b8dffb10 00007ff7`176d02a3     node!uv__thread_start+0x7d [c:\ws\deps\uv\src\win\thread.c @ 89]
+08 000000d3`b8dffb70 00007ff9`3e30dd37     node!thread_start<unsigned int (__cdecl*)(void *),1>+0x4f [c:\ws\minkernel\crts\ucrt\src\appcrt\startup\thread.cpp @ 97]
+09 000000d3`b8dffba0 00007ff9`3ff9f2dc     kernel32!BaseThreadInitThunk+0x17
+0a 000000d3`b8dffbd0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+   5  Id: 211c.1a40 Suspend: 0 Teb: 000000d3`b657d000 Unfrozen
+ # Child-SP          RetAddr               Call Site
+00 000000d3`b95ff2d8 00007ff9`3d82d01f     ntdll!NtWaitForSingleObject+0x14
+01 000000d3`b95ff2e0 00007ff7`1698f68e     KERNELBASE!WaitForSingleObjectEx+0xaf
+02 000000d3`b95ff380 00007ff9`3ffdceb2     node!uv__tty_console_resize_watcher_thread+0x4e [c:\ws\deps\uv\src\win\tty.c @ 2421]
+03 000000d3`b95ff400 00007ff9`3ffe4df9     ntdll!RtlpTpWorkCallback+0x232
+04 000000d3`b95ff4e0 00007ff9`3e30dd37     ntdll!TppWorkerThread+0x809
+05 000000d3`b95ff7e0 00007ff9`3ff9f2dc     kernel32!BaseThreadInitThunk+0x17
+06 000000d3`b95ff810 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+   6  Id: 211c.a80 Suspend: 0 Teb: 000000d3`b657f000 Unfrozen "node-V8Worker"
+ # Child-SP          RetAddr               Call Site
+00 000000d3`b9dffc58 00007ff9`3ff6ca1b     ntdll!NtWaitForAlertByThreadId+0x14
+01 000000d3`b9dffc60 00007ff9`3d834c48     ntdll!RtlSleepConditionVariableCS+0x14b
+02 000000d3`b9dffcd0 00007ff7`16bd21a6     KERNELBASE!SleepConditionVariableCS+0x38
+03 (Inline Function) --------`--------     node!uv_cond_wait+0xf [c:\ws\deps\uv\src\win\thread.c @ 524]
+04 (Inline Function) --------`--------     node!node::LibuvMutexTraits::cond_wait+0xf [c:\ws\src\node_mutex.h @ 177]
+05 (Inline Function) --------`--------     node!node::ConditionVariableBase<node::LibuvMutexTraits>::Wait+0xf [c:\ws\src\node_mutex.h @ 257]
+06 (Inline Function) --------`--------     node!node::TaskQueue<node::TaskQueueEntry>::Locked::BlockingPop+0x2a [c:\ws\src\node_platform.cc @ 851]
+07 000000d3`b9dffd00 00007ff7`16bf4fbd     node!node::`anonymous namespace'::PlatformWorkerThread+0xd6 [c:\ws\src\node_platform.cc @ 73]
+08 000000d3`b9dffdf0 00007ff7`176d02a3     node!uv__thread_start+0x7d [c:\ws\deps\uv\src\win\thread.c @ 89]
+09 000000d3`b9dffe50 00007ff9`3e30dd37     node!thread_start<unsigned int (__cdecl*)(void *),1>+0x4f [c:\ws\minkernel\crts\ucrt\src\appcrt\startup\thread.cpp @ 97]
+0a 000000d3`b9dffe80 00007ff9`3ff9f2dc     kernel32!BaseThreadInitThunk+0x17
+0b 000000d3`b9dffeb0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+#  7  Id: 211c.1aac Suspend: 0 Teb: 000000d3`b6581000 Unfrozen "node-V8Worker"
+ # Child-SP          RetAddr               Call Site
+00 000000d3`ba5ff5c0 00007ff7`176d8a63     node!abort+0x35 [c:\ws\minkernel\crts\ucrt\src\appcrt\startup\abort.cpp @ 77]
+01 000000d3`ba5ff5f0 00007ff7`176d88da     node!common_assert_to_stderr<wchar_t>+0xab [c:\ws\minkernel\crts\ucrt\src\appcrt\startup\assert.cpp @ 186]
+02 (Inline Function) --------`--------     node!common_assert+0x56 [c:\ws\minkernel\crts\ucrt\src\appcrt\startup\assert.cpp @ 420]
+03 000000d3`ba5ff640 00007ff7`174919df     node!_wassert+0x72 [c:\ws\minkernel\crts\ucrt\src\appcrt\startup\assert.cpp @ 443]
+04 000000d3`ba5ff670 00007ff7`179f795a     node!uv_async_send+0x7f [c:\ws\deps\uv\src\win\async.c @ 94]
+05 (Inline Function) --------`--------     node!node::Environment::SetImmediateThreadsafe+0x83 [c:\ws\src\env-inl.h @ 609]
+06 000000d3`ba5ff6b0 00007ff7`17406147     node!node::Buffer::`anonymous namespace'::CallbackInfo::OnBackingStoreFree+0xaa [c:\ws\src\node_buffer.cc @ 208]
+07 (Inline Function) --------`--------     node!v8::internal::BackingStore::~BackingStore+0x1de [c:\ws\deps\v8\src\objects\backing-store.cc @ 198]
+08 (Inline Function) --------`--------     node!v8::BackingStore::~BackingStore+0x1de [c:\ws\deps\v8\src\api\api.cc @ 4152]
+09 (Inline Function) --------`--------     node!std::default_delete<v8::BackingStore>::operator()+0x1e3 [C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC\14.44.35207\include\memory @ 3309]
+0a (Inline Function) --------`--------     node!std::_Ref_count_resource<v8::BackingStore *,std::default_delete<v8::BackingStore> >::_Destroy+0x1e7 [C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC\14.44.35207\include\memory @ 1219]
+0b (Inline Function) --------`--------     node!std::_Ref_count_base::_Decref+0x35c [C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC\14.44.35207\include\memory @ 1160]
+0c (Inline Function) --------`--------     node!std::_Ptr_base<v8::internal::BackingStore>::_Decref+0x36d [C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC\14.44.35207\include\memory @ 1385]
+0d (Inline Function) --------`--------     node!std::shared_ptr<v8::internal::BackingStore>::~shared_ptr+0x36d [C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC\14.44.35207\include\memory @ 1690]
+0e (Inline Function) --------`--------     node!v8::internal::ArrayBufferExtension::~ArrayBufferExtension+0x36d [c:\ws\deps\v8\src\objects\js-array-buffer.h @ 222]
+0f (Inline Function) --------`--------     node!v8::internal::ArrayBufferSweeper::FinalizeAndDelete+0x36d [c:\ws\deps\v8\src\heap\array-buffer-sweeper.cc @ 442]
+10 (Inline Function) --------`--------     node!v8::internal::ArrayBufferSweeper::SweepingState::SweepingJob::SweepYoung+0x97a [c:\ws\deps\v8\src\heap\array-buffer-sweeper.cc @ 542]
+11 (Inline Function) --------`--------     node!v8::internal::ArrayBufferSweeper::SweepingState::SweepingJob::Sweep+0x990 [c:\ws\deps\v8\src\heap\array-buffer-sweeper.cc @ 451]
+12 000000d3`ba5ff700 00007ff7`166f00ca     node!v8::internal::ArrayBufferSweeper::SweepingState::SweepingJob::Run+0xca7 [c:\ws\deps\v8\src\heap\array-buffer-sweeper.cc @ 237]
+13 000000d3`ba5ff8b0 00007ff7`16bd2219     node!v8::platform::DefaultJobWorker::Run+0xca [c:\ws\deps\v8\src\libplatform\default-job.h @ 148]
+14 000000d3`ba5ff920 00007ff7`16bf4fbd     node!node::`anonymous namespace'::PlatformWorkerThread+0x149 [c:\ws\src\node_platform.cc @ 85]
+15 000000d3`ba5ffa10 00007ff7`176d02a3     node!uv__thread_start+0x7d [c:\ws\deps\uv\src\win\thread.c @ 89]
+16 000000d3`ba5ffa70 00007ff9`3e30dd37     node!thread_start<unsigned int (__cdecl*)(void *),1>+0x4f [c:\ws\minkernel\crts\ucrt\src\appcrt\startup\thread.cpp @ 97]
+17 000000d3`ba5ffaa0 00007ff9`3ff9f2dc     kernel32!BaseThreadInitThunk+0x17
+18 000000d3`ba5ffad0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+   8  Id: 211c.10d4 Suspend: 0 Teb: 000000d3`b6583000 Unfrozen "node-V8Worker"
+ # Child-SP          RetAddr               Call Site
+00 000000d3`badffb98 00007ff9`3ff6ca1b     ntdll!NtWaitForAlertByThreadId+0x14
+01 000000d3`badffba0 00007ff9`3d834c48     ntdll!RtlSleepConditionVariableCS+0x14b
+02 000000d3`badffc10 00007ff7`16bd21a6     KERNELBASE!SleepConditionVariableCS+0x38
+03 (Inline Function) --------`--------     node!uv_cond_wait+0xf [c:\ws\deps\uv\src\win\thread.c @ 524]
+04 (Inline Function) --------`--------     node!node::LibuvMutexTraits::cond_wait+0xf [c:\ws\src\node_mutex.h @ 177]
+05 (Inline Function) --------`--------     node!node::ConditionVariableBase<node::LibuvMutexTraits>::Wait+0xf [c:\ws\src\node_mutex.h @ 257]
+06 (Inline Function) --------`--------     node!node::TaskQueue<node::TaskQueueEntry>::Locked::BlockingPop+0x2a [c:\ws\src\node_platform.cc @ 851]
+07 000000d3`badffc40 00007ff7`16bf4fbd     node!node::`anonymous namespace'::PlatformWorkerThread+0xd6 [c:\ws\src\node_platform.cc @ 73]
+08 000000d3`badffd30 00007ff7`176d02a3     node!uv__thread_start+0x7d [c:\ws\deps\uv\src\win\thread.c @ 89]
+09 000000d3`badffd90 00007ff9`3e30dd37     node!thread_start<unsigned int (__cdecl*)(void *),1>+0x4f [c:\ws\minkernel\crts\ucrt\src\appcrt\startup\thread.cpp @ 97]
+0a 000000d3`badffdc0 00007ff9`3ff9f2dc     kernel32!BaseThreadInitThunk+0x17
+0b 000000d3`badffdf0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+   9  Id: 211c.1ea4 Suspend: 0 Teb: 000000d3`b6585000 Unfrozen "node-V8Worker"
+ # Child-SP          RetAddr               Call Site
+00 000000d3`bb5ff6a8 00007ff9`3ff6ca1b     ntdll!NtWaitForAlertByThreadId+0x14
+01 000000d3`bb5ff6b0 00007ff9`3d834c48     ntdll!RtlSleepConditionVariableCS+0x14b
+02 000000d3`bb5ff720 00007ff7`16bd21a6     KERNELBASE!SleepConditionVariableCS+0x38
+03 (Inline Function) --------`--------     node!uv_cond_wait+0xf [c:\ws\deps\uv\src\win\thread.c @ 524]
+04 (Inline Function) --------`--------     node!node::LibuvMutexTraits::cond_wait+0xf [c:\ws\src\node_mutex.h @ 177]
+05 (Inline Function) --------`--------     node!node::ConditionVariableBase<node::LibuvMutexTraits>::Wait+0xf [c:\ws\src\node_mutex.h @ 257]
+06 (Inline Function) --------`--------     node!node::TaskQueue<node::TaskQueueEntry>::Locked::BlockingPop+0x2a [c:\ws\src\node_platform.cc @ 851]
+07 000000d3`bb5ff750 00007ff7`16bf4fbd     node!node::`anonymous namespace'::PlatformWorkerThread+0xd6 [c:\ws\src\node_platform.cc @ 73]
+08 000000d3`bb5ff840 00007ff7`176d02a3     node!uv__thread_start+0x7d [c:\ws\deps\uv\src\win\thread.c @ 89]
+09 000000d3`bb5ff8a0 00007ff9`3e30dd37     node!thread_start<unsigned int (__cdecl*)(void *),1>+0x4f [c:\ws\minkernel\crts\ucrt\src\appcrt\startup\thread.cpp @ 97]
+0a 000000d3`bb5ff8d0 00007ff9`3ff9f2dc     kernel32!BaseThreadInitThunk+0x17
+0b 000000d3`bb5ff900 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  10  Id: 211c.2080 Suspend: 0 Teb: 000000d3`b6587000 Unfrozen
+ # Child-SP          RetAddr               Call Site
+00 000000d3`bbdff948 00007ff9`3ffe4965     ntdll!NtWaitForWorkViaWorkerFactory+0x14
+01 000000d3`bbdff950 00007ff9`3e30dd37     ntdll!TppWorkerThread+0x375
+02 000000d3`bbdffc50 00007ff9`3ff9f2dc     kernel32!BaseThreadInitThunk+0x17
+03 000000d3`bbdffc80 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+===== analyze =====
+*******************************************************************************
+*                                                                             *
+*                        Exception Analysis                                   *
+*                                                                             *
+*******************************************************************************
+
+
+KEY_VALUES_STRING: 1
+
+    Key  : Analysis.CPU.mSec
+    Value: 1702
+
+    Key  : Analysis.Elapsed.mSec
+    Value: 4725
+
+    Key  : Analysis.IO.Other.Mb
+    Value: 0
+
+    Key  : Analysis.IO.Read.Mb
+    Value: 1
+
+    Key  : Analysis.IO.Write.Mb
+    Value: 37
+
+    Key  : Analysis.Init.CPU.mSec
+    Value: 796
+
+    Key  : Analysis.Init.Elapsed.mSec
+    Value: 5381
+
+    Key  : Analysis.Memory.CommitPeak.Mb
+    Value: 617
+
+    Key  : FailFast.Name
+    Value: FATAL_APP_EXIT
+
+    Key  : FailFast.Type
+    Value: 7
+
+    Key  : Failure.Bucket
+    Value: FAIL_FAST_FATAL_APP_EXIT_c0000409_node.exe!abort
+
+    Key  : Failure.Hash
+    Value: {982c4f37-3b83-4a4b-39bc-0906e578918b}
+
+    Key  : Timeline.OS.Boot.DeltaSec
+    Value: 809
+
+    Key  : Timeline.Process.Start.DeltaSec
+    Value: 8
+
+    Key  : WER.OS.Branch
+    Value: ge_release
+
+    Key  : WER.OS.Version
+    Value: 10.0.26100.1
+
+    Key  : WER.Process.Version
+    Value: 26.15.1.0
+
+
+FILE_IN_CAB:  node.exe_261219_103354.dmp
+
+COMMENT:  
+*** D:\a\_temp\procdump\procdump64.exe -accepteula -ma -e -x D:\a\_temp\dumps C:\hostedtoolcache\windows\node\26.15.1\x64\node.exe ./src/addon-exit.cjs
+*** Unhandled exception: C0000409
+
+NTGLOBALFLAG:  70
+
+APPLICATION_VERIFIER_FLAGS:  0
+
+CONTEXT:  (.ecxr)
+rax=0000000000000001 rbx=000000000000005e rcx=0000000000000007
+rdx=000002ca31f601c0 rsi=00007ff71c3c42ea rdi=00007ff71c3c0738
+rip=00007ff7176da1a9 rsp=000000d3ba5ff5c0 rbp=00007ff7174919df
+ r8=7ffffffffffffffc  r9=000000d3b6581000 r10=0000000000000000
+r11=000000d3ba5ff5b8 r12=000002ca6cae5c90 r13=0000000000000080
+r14=000002ca6ce65a10 r15=000002ca6cae4b10
+iopl=0         nv up ei pl nz na pe nc
+cs=0033  ss=002b  ds=002b  es=002b  fs=0053  gs=002b             efl=00000202
+node!abort+0x35:
+00007ff7`176da1a9 cd29            int     29h
+Resetting default scope
+
+EXCEPTION_RECORD:  (.exr -1)
+ExceptionAddress: 00007ff7176da1a9 (node!abort+0x0000000000000035)
+   ExceptionCode: c0000409 (Security check failure or stack buffer overrun)
+  ExceptionFlags: 00000001
+NumberParameters: 1
+   Parameter[0]: 0000000000000007
+Subcode: 0x7 FAST_FAIL_FATAL_APP_EXIT 
+
+PROCESS_NAME:  node.exe
+
+ERROR_CODE: (NTSTATUS) 0xc0000409 - The system detected an overrun of a stack-based buffer in this application. This overrun could potentially allow a malicious user to gain control of this application.
+
+EXCEPTION_CODE_STR:  c0000409
+
+EXCEPTION_PARAMETER1:  0000000000000007
+
+FAULTING_THREAD:  00001aac
+
+STACK_TEXT:  
+000000d3`ba5ff5c0 00007ff7`176d8a63     : 000002ca`00000004 00007ff7`1c494280 00007ff7`1c3c42ea 00007ff7`1c3c0738 : node!abort+0x35
+000000d3`ba5ff5f0 00007ff7`176d88da     : 00007ff7`1c3c42ea 00007ff7`1c3c0738 00000000`0000005e 00007ff7`1c3cc4c0 : node!common_assert_to_stderr<wchar_t>+0xab
+000000d3`ba5ff640 00007ff7`174919df     : 000002ca`3c461aa8 000002ca`6cae8df0 000002ca`3c461268 000002ca`6ce70c60 : node!_wassert+0x72
+000000d3`ba5ff670 00007ff7`179f795a     : 000002ca`3c461aa8 00000000`000002e2 000002ca`6caed440 00007ff7`176f442c : node!uv_async_send+0x7f
+000000d3`ba5ff6b0 00007ff7`17406147     : 00000000`00000095 000002ca`33b31530 000002ca`33b31528 000002ca`6caed440 : node!node::Buffer::`anonymous namespace'::CallbackInfo::OnBackingStoreFree+0xaa
+000000d3`ba5ff700 00007ff7`166f00ca     : 00000000`00000000 00007ff9`3d833fed 00000004`00000000 00000000`00000000 : node!v8::internal::ArrayBufferSweeper::SweepingState::SweepingJob::Run+0xca7
+000000d3`ba5ff8b0 00007ff7`16bd2219     : 00000000`00000000 000000d3`b6dff230 000002ca`33b36a70 00000000`00000000 : node!v8::platform::DefaultJobWorker::Run+0xca
+000000d3`ba5ff920 00007ff7`16bf4fbd     : 00000000`00000000 00000000`00000000 ffffffff`fffffffe 00000000`00000000 : node!node::`anonymous namespace'::PlatformWorkerThread+0x149
+000000d3`ba5ffa10 00007ff7`176d02a3     : 00000000`00000000 00000000`00000000 00000000`00000000 00000000`00000000 : node!uv__thread_start+0x7d
+000000d3`ba5ffa70 00007ff9`3e30dd37     : 00000000`00000000 00000000`00000000 00000000`00000000 00000000`00000000 : node!thread_start<unsigned int (__cdecl*)(void *),1>+0x4f
+000000d3`ba5ffaa0 00007ff9`3ff9f2dc     : 00000000`00000000 00000000`00000000 000004f0`fffffb30 000004d0`fffffb30 : kernel32!BaseThreadInitThunk+0x17
+000000d3`ba5ffad0 00000000`00000000     : 00000000`00000000 00000000`00000000 00000000`00000000 00000000`00000000 : ntdll!RtlUserThreadStart+0x2c
+
+
+STACK_COMMAND:  ~7s ; .cxr ; kb
+
+FAULTING_SOURCE_LINE:  c:\ws\minkernel\crts\ucrt\src\appcrt\startup\abort.cpp
+
+FAULTING_SOURCE_FILE:  c:\ws\minkernel\crts\ucrt\src\appcrt\startup\abort.cpp
+
+FAULTING_SOURCE_LINE_NUMBER:  77
+
+SYMBOL_NAME:  node!abort+35
+
+MODULE_NAME: node
+
+IMAGE_NAME:  node.exe
+
+FAILURE_BUCKET_ID:  FAIL_FAST_FATAL_APP_EXIT_c0000409_node.exe!abort
+
+OS_VERSION:  10.0.26100.1
+
+BUILDLAB_STR:  ge_release
+
+OSPLATFORM_TYPE:  x64
+
+OSNAME:  Windows 10
+
+IMAGE_VERSION:  26.15.1.0
+
+FAILURE_ID_HASH:  {982c4f37-3b83-4a4b-39bc-0906e578918b}
+
+Followup:     MachineOwner
+---------
+
+quit:
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\atlmfc.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\ObjectiveC.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\concurrency.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\cpp_rest.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\stl.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\Windows.Data.Json.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\Windows.Devices.Geolocation.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\Windows.Devices.Sensors.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\Windows.Media.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\windows.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\winrt.natvis'
