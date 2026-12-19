@@ -1,0 +1,81 @@
+name: addon
+
+# The minimal reproduction: a plain C Node-API addon makes external
+# ArrayBuffers, and the process exits while V8 frees them.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: Runs per job (empty for the per-variant default)
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  stress:
+    name: node ${{ matrix.node }} / ${{ matrix.variant }} / ${{ matrix.dumper }}
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['22.23.4', '24.22.1', '24.24.0', '26.12.1', '26.15.1']
+        variant: [addon, addon-100k]
+        dumper: [wer]
+        include:
+          - node: '26.15.1'
+            variant: addon
+            dumper: procdump
+          - node: '24.24.0'
+            variant: addon-100k
+            dumper: procdump
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm ci --ignore-scripts
+      - run: npm run build:addon
+      - name: Enable WER local dumps
+        shell: pwsh
+        run: ./scripts/enable-dumps.ps1
+      - name: Get ProcDump
+        if: matrix.dumper == 'procdump'
+        shell: pwsh
+        run: ./scripts/get-procdump.ps1
+      - name: Stress
+        shell: bash
+        run: |
+          node scripts/stress.mjs ${{ matrix.variant }} \
+            --runs '${{ inputs.runs }}' \
+            --concurrency 12 \
+            ${{ matrix.dumper == 'procdump' && '--procdump "$PROCDUMP"' || '' }}
+      - name: Analyze dumps
+        if: always()
+        shell: pwsh
+        run: ./scripts/analyze-dumps.ps1 -NodeVersion ${{ matrix.node }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: results-${{ matrix.node }}-${{ matrix.variant }}-${{ matrix.dumper }}
+          path: results/
+          if-no-files-found: ignore
+
+  summary:
+    needs: stress
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: results-*
+          path: all-results
+      - run: node scripts/summarize.mjs all-results >> "$GITHUB_STEP_SUMMARY"

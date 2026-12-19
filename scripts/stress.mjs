@@ -57,12 +57,17 @@ export const VARIANTS = {
   // External ArrayBuffers from a plain C Node-API addon; no vite-plus, no napi-rs.
   addon: {
     args: ['./src/addon-exit.cjs'],
-    env: {},
-    runs: 300,
+    env: { COUNT: '20000' },
+    runs: 1000,
+  },
+  'addon-100k': {
+    args: ['./src/addon-exit.cjs'],
+    env: { COUNT: '100000' },
+    runs: 1000,
   },
   'addon-gc': {
     args: ['--expose-gc', './src/addon-exit.cjs'],
-    env: { GC: 'minor' },
+    env: { COUNT: '20000', GC: 'minor' },
     runs: 300,
   },
 };

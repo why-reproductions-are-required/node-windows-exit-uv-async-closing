@@ -1,8 +1,6 @@
-name: repro
+name: vite-plus
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
     inputs:
       runs:
