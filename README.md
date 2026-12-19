@@ -78,6 +78,10 @@ assertion.
   It runs on every push.
 - [`vite-plus.yml`](.github/workflows/vite-plus.yml): the published `vite-plus@1.11.1`
   loader and the variants that narrow it down. Start it from the Actions tab.
+- [`oxc-node.yml`](.github/workflows/oxc-node.yml): builds the oxc-node binding from two
+  commits on the runner, one that returns each transformed module as a `Uint8Array` and one
+  that returns it as a string, and stresses oxc-node's own loader with each build. Start it
+  from the Actions tab.
 
 To run it on your own Windows machine with Node.js and Visual Studio C++ build tools:
 
@@ -103,6 +107,8 @@ of CPU cores.
 | `vite-plus-env` | the same with an empty `VP_SCRIPT_TSCONFIG`, the vite-plus CI step with the most hits |
 | `vite-plus-many` | `node --import=vite-plus/register ./src/many.ts` (300 TypeScript modules from `scripts/gen-modules.mjs`) |
 | `vite-plus-many-gc` | the same with `--expose-gc` and `gc({ type: 'minor' })` before the script returns |
+| `oxc-node` | `node --import=./oxc-node-core/register.mjs ./src/config.ts` with `OXC_TSCONFIG_PATH="configs with spaces/compat.json"`: oxc-node's own loader, built by `oxc-node.yml` |
+| `oxc-node-many` | the same with `./src/many.ts` (300 TypeScript modules) |
 | `js-hooks` | `node --import=./loaders/js-hooks.mjs ./src/config.ts`: in-thread `module.registerHooks()` in plain JavaScript, no addon |
 | `binding` | `node --require=./loaders/binding.cjs ./src/plain.mjs`: load the vite-plus native binding, register no hooks |
 | `binding-js-hooks` | the vite-plus binding plus the plain JavaScript hooks |

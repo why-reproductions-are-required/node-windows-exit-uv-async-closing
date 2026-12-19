@@ -54,6 +54,16 @@ export const VARIANTS = {
     args: ['--expose-gc', '--import=vite-plus/register', './src/many.ts'],
     env: { TSX_TSCONFIG_PATH: COMPAT, GC: 'minor' },
   },
+  // oxc-node's own loader (`register.mjs`), built from source into ./oxc-node-core by
+  // oxc-node.yml. It runs the same Rust load hook as the vite-plus loader.
+  'oxc-node': {
+    args: ['--import=./oxc-node-core/register.mjs', './src/config.ts'],
+    env: { OXC_TSCONFIG_PATH: COMPAT },
+  },
+  'oxc-node-many': {
+    args: ['--import=./oxc-node-core/register.mjs', './src/many.ts'],
+    env: { OXC_TSCONFIG_PATH: COMPAT },
+  },
   // External ArrayBuffers from a plain C Node-API addon; no vite-plus, no napi-rs.
   addon: {
     args: ['./src/addon-exit.cjs'],
@@ -81,6 +91,8 @@ const { values, positionals } = parseArgs({
     runs: { type: 'string', default: '' },
     concurrency: { type: 'string', default: '' },
     procdump: { type: 'string', default: '' },
+    // Names the result file and the summary row; defaults to the variant.
+    label: { type: 'string', default: '' },
   },
 });
 
@@ -164,8 +176,10 @@ async function worker() {
 
 await Promise.all(Array.from({ length: concurrency }, worker));
 
+const label = (values.label || name) + (procdump ? '-procdump' : '');
 const summary = {
   variant: name,
+  label,
   node: process.version,
   args: variant.args,
   env: variant.env,
@@ -181,11 +195,10 @@ const summary = {
 };
 
 fs.mkdirSync('results', { recursive: true });
-const label = procdump ? `${name}-procdump` : name;
 fs.writeFileSync(path.join('results', `${label}.json`), JSON.stringify(summary, null, 2));
 
 console.log(
-  `${name} on ${process.version}: ${counts.abort} aborts, ${counts.other} other failures, ${counts.ok} ok in ${runs} runs (${summary.seconds} s)`,
+  `${label} on ${process.version}: ${counts.abort} aborts, ${counts.other} other failures, ${counts.ok} ok in ${runs} runs (${summary.seconds} s)`,
 );
 console.log(`exit codes: ${JSON.stringify(exitCodes)}`);
 if (process.env.GITHUB_STEP_SUMMARY) {

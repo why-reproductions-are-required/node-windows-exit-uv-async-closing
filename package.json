@@ -8,6 +8,7 @@
   },
   "devDependencies": {
     "node-gyp": "13.2.0",
+    "pirates": "4.0.7",
     "vite-plus": "1.11.1"
   }
 }

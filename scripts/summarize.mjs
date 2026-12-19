@@ -13,7 +13,7 @@ for (const file of fs.readdirSync(dir, { recursive: true })) {
 const version = (v) => v.slice(1).split('.').map(Number);
 rows.sort((a, b) => {
   const [x, y] = [version(a.node), version(b.node)];
-  return x[0] - y[0] || x[1] - y[1] || x[2] - y[2] || a.variant.localeCompare(b.variant) || a.procdump - b.procdump;
+  return x[0] - y[0] || x[1] - y[1] || x[2] - y[2] || (a.label ?? a.variant).localeCompare(b.label ?? b.variant) || a.procdump - b.procdump;
 });
 
 const lines = [
@@ -21,7 +21,7 @@ const lines = [
   '| --- | --- | --- | ---: | ---: | ---: | ---: |',
   ...rows.map(
     (r) =>
-      `| ${r.node} | ${r.variant} | ${r.procdump ? 'ProcDump' : 'WER'} | ${r.runs} | ${r.abort} | ${r.other} | ${r.seconds} |`,
+      `| ${r.node} | ${r.label ?? r.variant} | ${r.procdump ? 'ProcDump' : 'WER'} | ${r.runs} | ${r.abort} | ${r.other} | ${r.seconds} |`,
   ),
 ];
 console.log(lines.join('\n'));

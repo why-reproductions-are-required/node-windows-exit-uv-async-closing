@@ -1,0 +1,123 @@
+name: oxc-node
+
+# A/B test of the oxc-node load hook, the code behind the vite-plus TypeScript loader.
+# `before` returns each transformed module as a napi-rs Uint8Array, which napi-rs makes
+# with napi_create_external_arraybuffer(). `after` returns it as a JS string.
+# Both builds come from source on the runner, with the same toolchain and profile.
+
+on:
+  push:
+    branches: [oxc-node-string-source]
+    paths: [.github/workflows/oxc-node.yml]
+  workflow_dispatch:
+    inputs:
+      repository:
+        description: oxc-node repository
+        default: fengmk2/oxc-node
+      before:
+        description: oxc-node commit without the change
+        default: 91bcaae3c5a7a89c634030db3ebe7ed3e7cddbca
+      after:
+        description: oxc-node commit with the change
+        default: bee056fd0d2960e4fc885afe2a338546371b3736
+      runs:
+        description: Runs per job
+        default: '4500'
+      concurrency:
+        description: Parallel children per job
+        default: '12'
+      nodes:
+        description: Node.js versions (JSON list)
+        default: '["24.24.0", "26.12.1", "26.15.1"]'
+      variants:
+        description: Variants (JSON list)
+        default: '["oxc-node", "oxc-node-many"]'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: build ${{ matrix.build }}
+    runs-on: windows-latest
+    timeout-minutes: 40
+    strategy:
+      matrix:
+        build: [before, after]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ inputs.repository || 'fengmk2/oxc-node' }}
+          ref: ${{ matrix.build == 'before' && (inputs.before || '91bcaae3c5a7a89c634030db3ebe7ed3e7cddbca') || (inputs.after || 'bee056fd0d2960e4fc885afe2a338546371b3736') }}
+          path: oxc-node
+      - name: Build the binding
+        working-directory: oxc-node
+        shell: bash
+        run: |
+          channel=$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal
+          cargo build --release
+          mkdir -p ../oxc-node-core
+          cp packages/core/package.json packages/core/*.js packages/core/*.mjs ../oxc-node-core/
+          cp target/release/oxc_node.dll ../oxc-node-core/oxc-node.win32-x64-msvc.node
+          git rev-parse HEAD > ../oxc-node-core/COMMIT
+      - uses: actions/upload-artifact@v7
+        with:
+          name: oxc-node-core-${{ matrix.build }}
+          path: oxc-node-core/
+
+  stress:
+    needs: build
+    name: ${{ matrix.build }} / node ${{ matrix.node }} / ${{ matrix.variant }}
+    runs-on: windows-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        build: [before, after]
+        node: ${{ fromJSON(inputs.nodes || '["24.24.0", "26.12.1", "26.15.1"]') }}
+        variant: ${{ fromJSON(inputs.variants || '["oxc-node", "oxc-node-many"]') }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@v8
+        with:
+          name: oxc-node-core-${{ matrix.build }}
+          path: oxc-node-core
+      - run: node scripts/gen-modules.mjs 300
+      - name: Check the loader
+        shell: bash
+        run: |
+          echo "oxc-node $(cat oxc-node-core/COMMIT)"
+          OXC_TSCONFIG_PATH='configs with spaces/compat.json' node --import=./oxc-node-core/register.mjs ./src/config.ts
+      - name: Stress
+        shell: bash
+        run: |
+          node scripts/stress.mjs ${{ matrix.variant }} \
+            --runs '${{ inputs.runs || '4500' }}' \
+            --concurrency '${{ inputs.concurrency || '12' }}' \
+            --label '${{ matrix.variant }}-${{ matrix.build }}'
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: results-${{ matrix.node }}-${{ matrix.variant }}-${{ matrix.build }}
+          path: results/
+          if-no-files-found: ignore
+
+  summary:
+    needs: stress
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: results-*
+          path: all-results
+      - run: node scripts/summarize.mjs all-results >> "$GITHUB_STEP_SUMMARY"

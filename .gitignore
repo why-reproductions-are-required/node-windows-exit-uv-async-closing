@@ -3,3 +3,4 @@ results/
 build/
 src/many/
 src/many.ts
+oxc-node-core/
