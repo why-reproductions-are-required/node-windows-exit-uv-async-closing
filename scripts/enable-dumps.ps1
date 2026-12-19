@@ -8,6 +8,14 @@ New-Item -ItemType Directory -Force -Path $dumpDir | Out-Null
 $wer = 'HKLM:\SOFTWARE\Microsoft\Windows\Windows Error Reporting'
 New-ItemProperty -Path $wer -Name Disabled -PropertyType DWord -Value 0 -Force | Out-Null
 New-ItemProperty -Path $wer -Name DontShowUI -PropertyType DWord -Value 1 -Force | Out-Null
+Get-ItemProperty $wer | Format-List
+
+# A group policy value overrides the setting above.
+$policy = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Windows Error Reporting'
+if (Test-Path $policy) {
+  Get-ItemProperty $policy | Format-List
+  New-ItemProperty -Path $policy -Name Disabled -PropertyType DWord -Value 0 -Force | Out-Null
+}
 
 $key = Join-Path $wer 'LocalDumps\node.exe'
 New-Item -Path $key -Force | Out-Null

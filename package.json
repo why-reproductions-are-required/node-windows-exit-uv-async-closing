@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "scripts": {
+    "build:addon": "node-gyp rebuild"
+  },
   "devDependencies": {
     "vite-plus": "1.11.1"
   }

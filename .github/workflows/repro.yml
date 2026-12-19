@@ -6,8 +6,8 @@ on:
   workflow_dispatch:
     inputs:
       runs:
-        description: Runs per job
-        default: '1500'
+        description: Runs per job (empty for the per-variant default)
+        default: ''
       concurrency:
         description: Parallel children per job
         default: '12'
@@ -24,40 +24,96 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 24.22.1
+          node-version: 26.12.1
+      - run: npm run build:addon
       - name: Enable WER local dumps
         shell: pwsh
         run: ./scripts/enable-dumps.ps1
-      - name: Abort on purpose
+      - name: Abort through the C runtime (WER)
         shell: pwsh
         run: |
-          node -e "process.abort()"
+          node -e "require('./build/Release/addon.node').abort()"
           Write-Output "exit code: $LASTEXITCODE"
+          Start-Sleep -Seconds 5
+          Get-ChildItem $env:DUMP_DIR
+          Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Id = 1000, 1001 } -MaxEvents 4 -ErrorAction SilentlyContinue |
+            Format-List TimeCreated, ProviderName, Id, Message
+          exit 0
+      - name: Get ProcDump
+        shell: pwsh
+        run: ./scripts/get-procdump.ps1
+      - name: Abort through the C runtime (ProcDump)
+        shell: pwsh
+        run: |
+          & $env:PROCDUMP -accepteula -ma -e -x $env:DUMP_DIR (Get-Command node).Source -e "require('./build/Release/addon.node').abort()"
+          Write-Output "exit code: $LASTEXITCODE"
+          Get-ChildItem $env:DUMP_DIR
           exit 0
       - name: Analyze dumps
         shell: pwsh
-        run: ./scripts/analyze-dumps.ps1 -NodeVersion 24.22.1
+        run: ./scripts/analyze-dumps.ps1 -NodeVersion 26.12.1
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: probe
+          path: results/
+          if-no-files-found: ignore
 
   stress:
-    name: node ${{ matrix.node }} / ${{ matrix.variant }}
+    name: node ${{ matrix.node }} / ${{ matrix.variant }} / ${{ matrix.dumper }}
     runs-on: windows-latest
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
         node: ['22.23.4', '24.22.1', '24.24.0', '26.12.1', '26.15.1']
-        variant: [vite-plus-env, vite-plus, js-hooks, binding, binding-js-hooks, node-only]
+        variant:
+          - vite-plus-env
+          - vite-plus
+          - vite-plus-many
+          - vite-plus-many-gc
+          - js-hooks
+          - binding
+          - node-only
+          - addon
+          - addon-gc
+        dumper: [wer]
+        include:
+          - node: '26.12.1'
+            variant: vite-plus
+            dumper: procdump
+          - node: '26.12.1'
+            variant: vite-plus-many
+            dumper: procdump
+          - node: '24.22.1'
+            variant: vite-plus-many-gc
+            dumper: procdump
+          - node: '24.22.1'
+            variant: addon-gc
+            dumper: procdump
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node }}
       - run: npm ci --ignore-scripts
+      - if: startsWith(matrix.variant, 'addon')
+        run: npm run build:addon
+      - run: node scripts/gen-modules.mjs 300
       - name: Enable WER local dumps
         shell: pwsh
         run: ./scripts/enable-dumps.ps1
+      - name: Get ProcDump
+        if: matrix.dumper == 'procdump'
+        shell: pwsh
+        run: ./scripts/get-procdump.ps1
       - name: Stress
-        run: node scripts/stress.mjs ${{ matrix.variant }} --runs ${{ inputs.runs || '1500' }} --concurrency ${{ inputs.concurrency || '12' }}
+        shell: bash
+        run: |
+          node scripts/stress.mjs ${{ matrix.variant }} \
+            --runs '${{ inputs.runs }}' \
+            --concurrency '${{ inputs.concurrency || '12' }}' \
+            ${{ matrix.dumper == 'procdump' && '--procdump "$PROCDUMP"' || '' }}
       - name: Analyze dumps
         if: always()
         shell: pwsh
@@ -65,7 +121,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: results-${{ matrix.node }}-${{ matrix.variant }}
+          name: results-${{ matrix.node }}-${{ matrix.variant }}-${{ matrix.dumper }}
           path: results/
           if-no-files-found: ignore
       - name: Compress dumps
@@ -74,12 +130,12 @@ jobs:
         run: |
           $dumps = @(Get-ChildItem -Path $env:DUMP_DIR -Filter *.dmp -ErrorAction SilentlyContinue)
           if ($dumps.Count -gt 0) {
-            Compress-Archive -Path "$env:DUMP_DIR\*" -DestinationPath "$env:RUNNER_TEMP\dumps.zip"
+            Compress-Archive -Path "$env:DUMP_DIR\*.dmp" -DestinationPath "$env:RUNNER_TEMP\dumps.zip"
           }
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: dumps-${{ matrix.node }}-${{ matrix.variant }}
+          name: dumps-${{ matrix.node }}-${{ matrix.variant }}-${{ matrix.dumper }}
           path: ${{ runner.temp }}/dumps.zip
           if-no-files-found: ignore
           retention-days: 30

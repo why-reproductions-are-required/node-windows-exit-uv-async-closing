@@ -1,9 +1,11 @@
 // Run one variant many times in parallel and count the libuv
 // `!(handle->flags & UV_HANDLE_CLOSING)` aborts.
 //
-// Usage: node scripts/stress.mjs <variant> [--runs N] [--concurrency N]
+// Usage: node scripts/stress.mjs <variant> [--runs N] [--concurrency N] [--procdump PATH]
 //
 // The children run on the same node.exe as this script (process.execPath).
+// With --procdump, each child starts under Sysinternals ProcDump, which writes a
+// full dump to $DUMP_DIR when the child dies of an unhandled exception.
 // Results go to results/<variant>.json and, on GitHub Actions, to the step summary.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -42,6 +44,27 @@ export const VARIANTS = {
     args: ['./src/plain.mjs'],
     env: {},
   },
+  // 300 TypeScript modules through the vite-plus loader (scripts/gen-modules.mjs).
+  'vite-plus-many': {
+    args: ['--import=vite-plus/register', './src/many.ts'],
+    env: { TSX_TSCONFIG_PATH: COMPAT },
+  },
+  // The same, with a young-generation GC started just before the script returns.
+  'vite-plus-many-gc': {
+    args: ['--expose-gc', '--import=vite-plus/register', './src/many.ts'],
+    env: { TSX_TSCONFIG_PATH: COMPAT, GC: 'minor' },
+  },
+  // External ArrayBuffers from a plain C Node-API addon; no vite-plus, no napi-rs.
+  addon: {
+    args: ['./src/addon-exit.cjs'],
+    env: {},
+    runs: 300,
+  },
+  'addon-gc': {
+    args: ['--expose-gc', './src/addon-exit.cjs'],
+    env: { GC: 'minor' },
+    runs: 300,
+  },
 };
 
 const STATUS_STACK_BUFFER_OVERRUN = 0xc0000409;
@@ -50,8 +73,9 @@ const ASSERTION = 'UV_HANDLE_CLOSING';
 const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
-    runs: { type: 'string', default: '1000' },
-    concurrency: { type: 'string', default: String(os.availableParallelism() * 3) },
+    runs: { type: 'string', default: '' },
+    concurrency: { type: 'string', default: '' },
+    procdump: { type: 'string', default: '' },
   },
 });
 
@@ -61,8 +85,13 @@ if (!variant) {
   console.error(`usage: node scripts/stress.mjs <${Object.keys(VARIANTS).join('|')}>`);
   process.exit(2);
 }
-const runs = Number(values.runs);
-const concurrency = Number(values.concurrency);
+const runs = Number(values.runs || variant.runs || 1500);
+const concurrency = Number(values.concurrency || os.availableParallelism() * 3);
+const procdump = values.procdump;
+// ProcDump writes a dump for every crash; keep the first few.
+const MAX_DUMPS = 3;
+const dumpCount = () =>
+  fs.readdirSync(process.env.DUMP_DIR ?? '.').filter((f) => f.endsWith('.dmp')).length;
 
 const baseEnv = { ...process.env };
 for (const key of [
@@ -79,7 +108,10 @@ const env = { ...baseEnv, ...variant.env };
 function runOnce() {
   return new Promise((resolve) => {
     const started = performance.now();
-    const child = spawn(process.execPath, variant.args, {
+    const [file, args] = procdump && dumpCount() < MAX_DUMPS
+      ? [procdump, ['-accepteula', '-ma', '-e', '-x', process.env.DUMP_DIR, process.execPath, ...variant.args]]
+      : [process.execPath, variant.args];
+    const child = spawn(file, args, {
       env,
       stdio: ['ignore', 'pipe', 'pipe'],
       windowsHide: true,
@@ -134,6 +166,7 @@ const summary = {
   env: variant.env,
   runs,
   concurrency,
+  procdump: Boolean(procdump),
   cpus: os.availableParallelism(),
   seconds: Math.round((Date.now() - started) / 1000),
   ...counts,
@@ -143,7 +176,8 @@ const summary = {
 };
 
 fs.mkdirSync('results', { recursive: true });
-fs.writeFileSync(path.join('results', `${name}.json`), JSON.stringify(summary, null, 2));
+const label = procdump ? `${name}-procdump` : name;
+fs.writeFileSync(path.join('results', `${label}.json`), JSON.stringify(summary, null, 2));
 
 console.log(
   `${name} on ${process.version}: ${counts.abort} aborts, ${counts.other} other failures, ${counts.ok} ok in ${runs} runs (${summary.seconds} s)`,
@@ -152,6 +186,6 @@ console.log(`exit codes: ${JSON.stringify(exitCodes)}`);
 if (process.env.GITHUB_STEP_SUMMARY) {
   fs.appendFileSync(
     process.env.GITHUB_STEP_SUMMARY,
-    `| ${process.version} | ${name} | ${runs} | ${counts.abort} | ${counts.other} |\n`,
+    `| ${process.version} | ${label} | ${runs} | ${counts.abort} | ${counts.other} |\n`,
   );
 }

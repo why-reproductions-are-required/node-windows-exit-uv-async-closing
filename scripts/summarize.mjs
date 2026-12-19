@@ -13,14 +13,15 @@ for (const file of fs.readdirSync(dir, { recursive: true })) {
 const version = (v) => v.slice(1).split('.').map(Number);
 rows.sort((a, b) => {
   const [x, y] = [version(a.node), version(b.node)];
-  return x[0] - y[0] || x[1] - y[1] || x[2] - y[2] || a.variant.localeCompare(b.variant);
+  return x[0] - y[0] || x[1] - y[1] || x[2] - y[2] || a.variant.localeCompare(b.variant) || a.procdump - b.procdump;
 });
 
 const lines = [
-  '| Node.js | Variant | Runs | Aborts | Other failures | Seconds |',
-  '| --- | --- | ---: | ---: | ---: | ---: |',
+  '| Node.js | Variant | Dumps by | Runs | Aborts | Other failures | Seconds |',
+  '| --- | --- | --- | ---: | ---: | ---: | ---: |',
   ...rows.map(
-    (r) => `| ${r.node} | ${r.variant} | ${r.runs} | ${r.abort} | ${r.other} | ${r.seconds} |`,
+    (r) =>
+      `| ${r.node} | ${r.variant} | ${r.procdump ? 'ProcDump' : 'WER'} | ${r.runs} | ${r.abort} | ${r.other} | ${r.seconds} |`,
   ),
 ];
 console.log(lines.join('\n'));
